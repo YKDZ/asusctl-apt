@@ -1,0 +1,294 @@
+name: Build and Publish asusctl APT
+
+on:
+  schedule:
+    # Check upstream OpenGamingCollective/asusctl once daily at 02:00 UTC
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Specific upstream tag to build (leave empty for latest stable)"
+        required: false
+        default: ""
+      revision:
+        description: "Debian package revision number"
+        required: false
+        default: "1"
+      force_rebuild:
+        description: "Rebuild and republish even if this release already exists"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: asusctl-apt-release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check upstream release
+    runs-on: ubuntu-latest
+    outputs:
+      should_build: ${{ steps.resolve.outputs.should_build }}
+      version: ${{ steps.resolve.outputs.version }}
+      revision: ${{ steps.resolve.outputs.revision }}
+      release_tag: ${{ steps.resolve.outputs.release_tag }}
+      suites: ${{ steps.resolve.outputs.suites }}
+    steps:
+      - name: Checkout packaging repo
+        uses: actions/checkout@v4
+
+      - name: Resolve target upstream version
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_REVISION: ${{ inputs.revision }}
+          FORCE_REBUILD: ${{ inputs.force_rebuild }}
+        run: |
+          set -euo pipefail
+
+          REVISION="${INPUT_REVISION:-1}"
+          if [ -n "$INPUT_VERSION" ]; then
+            VERSION="$INPUT_VERSION"
+          else
+            LATEST_RELEASE="$(
+              gh api repos/OpenGamingCollective/asusctl/releases/latest --jq '.tag_name' 2>/dev/null \
+                | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true
+            )"
+            LATEST_TAG="$(
+              gh api 'repos/OpenGamingCollective/asusctl/tags?per_page=100' --jq '.[].name' \
+                | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' \
+                | sort -V \
+                | tail -n 1 || true
+            )"
+            VERSION="$(
+              printf '%s\n%s\n' "$LATEST_RELEASE" "$LATEST_TAG" \
+                | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' \
+                | sort -V \
+                | tail -n 1
+            )"
+          fi
+
+          if [ -z "$VERSION" ]; then
+            echo "::error::Failed to resolve upstream asusctl version"
+            exit 1
+          fi
+
+          RELEASE_TAG="v${VERSION}-${REVISION}"
+          echo "Resolved upstream version: ${VERSION} (release tag: ${RELEASE_TAG})"
+
+          SHOULD_BUILD="true"
+          if [ "$FORCE_REBUILD" != "true" ] && gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release ${RELEASE_TAG} already exists; skipping build."
+            SHOULD_BUILD="false"
+          fi
+
+          SUITES_JSON="$(jq -c '.' suites.json)"
+
+          {
+            echo "should_build=${SHOULD_BUILD}"
+            echo "version=${VERSION}"
+            echo "revision=${REVISION}"
+            echo "release_tag=${RELEASE_TAG}"
+            echo "suites=${SUITES_JSON}"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build deb (${{ matrix.target.suite }})
+    needs: check
+    if: needs.check.outputs.should_build == 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: ${{ matrix.target.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJson(needs.check.outputs.suites) }}
+    steps:
+      - name: Checkout packaging repo
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates curl git make build-essential cmake pkg-config gettext \
+            libclang-dev libudev-dev libfontconfig1-dev libfreetype-dev libexpat1-dev \
+            libasound2-dev libssl-dev libx11-dev libxcb-composite0-dev \
+            libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev \
+            libseat-dev libgbm-dev libdrm-dev libwayland-dev libsystemd-dev \
+            dpkg-dev file python3 zstd
+
+      - name: Install rustup
+        run: |
+          set -euo pipefail
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+            | sh -s -- -y --default-toolchain none --profile minimal
+          echo "${HOME}/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Cache Cargo registry and git dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+          key: cargo-${{ matrix.target.suite }}-${{ needs.check.outputs.version }}
+          restore-keys: |
+            cargo-${{ matrix.target.suite }}-
+
+      - name: Build Debian package
+        run: |
+          set -euo pipefail
+          chmod +x packaging/build-deb.sh
+          ./packaging/build-deb.sh \
+            --version "${{ needs.check.outputs.version }}" \
+            --revision "${{ needs.check.outputs.revision }}" \
+            --suite "${{ matrix.target.suite }}" \
+            --out-dir "./out/${{ matrix.target.suite }}"
+
+      - name: Upload built .deb artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: deb-${{ matrix.target.suite }}
+          path: out/${{ matrix.target.suite }}/*.deb
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    name: Publish APT repo & GitHub Release
+    needs: [check, build]
+    if: needs.check.outputs.should_build == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout packaging repo
+        uses: actions/checkout@v4
+
+      - name: Install APT repository tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends apt-utils gnupg dpkg-dev python3
+
+      - name: Download built .deb artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: deb-*
+          path: incoming-raw
+
+      - name: Organize incoming packages by suite
+        run: |
+          set -euo pipefail
+          mkdir -p incoming release-assets
+          for dir in incoming-raw/deb-*; do
+            [ -d "$dir" ] || continue
+            suite="${dir#incoming-raw/deb-}"
+            mkdir -p "incoming/${suite}"
+            cp -v "$dir"/*.deb "incoming/${suite}/"
+            cp -v "$dir"/*.deb "release-assets/"
+          done
+          (cd release-assets && sha256sum *.deb > SHA256SUMS.txt)
+          cat release-assets/SHA256SUMS.txt
+
+      - name: Fetch existing gh-pages pool (retain previous release for rollback)
+        run: |
+          set -euo pipefail
+          mkdir -p site/pool
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git clone --depth 1 --branch gh-pages "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" prev-pages
+            if [ -d prev-pages/pool ]; then
+              cp -a prev-pages/pool/. site/pool/
+            fi
+          else
+            echo "No existing gh-pages branch found; initializing a fresh APT repository."
+          fi
+
+      - name: Import GPG key and generate signed APT repository
+        env:
+          APT_GPG_PRIVATE_KEY: ${{ secrets.APT_GPG_PRIVATE_KEY }}
+          APT_GPG_PASSPHRASE: ${{ secrets.APT_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [ -z "$APT_GPG_PRIVATE_KEY" ]; then
+            echo "::error::Missing repository secret APT_GPG_PRIVATE_KEY"
+            exit 1
+          fi
+
+          export GNUPGHOME="$(mktemp -d)"
+          chmod 700 "$GNUPGHOME"
+          trap 'rm -rf "$GNUPGHOME"' EXIT
+
+          printf '%s\n' "$APT_GPG_PRIVATE_KEY" | gpg --batch --import
+          GPG_KEY_ID="$(gpg --list-secret-keys --with-colons | awk -F: '$1=="fpr"{print $10; exit}')"
+          if [ -z "$GPG_KEY_ID" ]; then
+            echo "::error::Failed to extract GPG secret key fingerprint"
+            exit 1
+          fi
+          echo "Using GPG key fingerprint: ${GPG_KEY_ID}"
+
+          OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          REPO_URL="https://${OWNER_LOWER}.github.io/${REPO_NAME}"
+
+          chmod +x packaging/publish-apt.sh
+          ./packaging/publish-apt.sh \
+            --site-dir ./site \
+            --debs-dir ./incoming \
+            --gpg-key-id "$GPG_KEY_ID" \
+            --repo-url "$REPO_URL" \
+            --github-repo "${{ github.repository }}" \
+            --keep-versions 2
+
+          # Verify generated GPG signatures before publishing
+          KEYRING="$GNUPGHOME/verify.gpg"
+          gpg --dearmor --output "$KEYRING" ./site/gpg.asc
+          for rel in ./site/dists/*/Release; do
+            suite_dir="$(dirname "$rel")"
+            echo "Verifying signatures in ${suite_dir}..."
+            gpgv --keyring "$KEYRING" "${suite_dir}/Release.gpg" "$rel"
+            gpgv --keyring "$KEYRING" "${suite_dir}/InRelease"
+          done
+
+      - name: Force-push single-commit snapshot to gh-pages
+        run: |
+          set -euo pipefail
+          cd site
+          git init -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Publish asusctl ${{ needs.check.outputs.release_tag }}"
+          git push --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.check.outputs.release_tag }}
+          UPSTREAM_VER: ${{ needs.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          REPO_URL="https://${OWNER_LOWER}.github.io/${REPO_NAME}"
+
+          NOTES="$(cat <<EOF
+          Automated Ubuntu \`.deb\` build of upstream [OpenGamingCollective/asusctl ${UPSTREAM_VER}](https://github.com/OpenGamingCollective/asusctl/releases/tag/${UPSTREAM_VER}).
+
+          - APT repository: ${REPO_URL}
+          - Install / upgrade: \`sudo apt update && sudo apt install asusctl\`
+          EOF
+          )"
+
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release-assets/* --clobber
+          else
+            gh release create "$RELEASE_TAG" release-assets/* \
+              --title "asusctl ${UPSTREAM_VER} (${RELEASE_TAG})" \
+              --notes "$NOTES"
+          fi

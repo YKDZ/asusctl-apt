@@ -1,0 +1,7 @@
+[
+  {
+    "suite": "resolute",
+    "image": "ubuntu:26.04",
+    "ubuntu_version": "26.04"
+  }
+]

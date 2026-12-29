@@ -1,0 +1,15 @@
+# Build & temporary artifacts
+work/
+dist/
+out/
+staging/
+*.deb
+*.changes
+*.buildinfo
+
+# Never commit private signing keys
+*.key
+*.sec
+*.gpg.private
+*private*.asc
+.gnupg/
