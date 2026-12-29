@@ -39,7 +39,7 @@ jobs:
       suites: ${{ steps.resolve.outputs.suites }}
     steps:
       - name: Checkout packaging repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Resolve target upstream version
         id: resolve
@@ -110,7 +110,7 @@ jobs:
         target: ${{ fromJson(needs.check.outputs.suites) }}
     steps:
       - name: Checkout packaging repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install build dependencies
         run: |
@@ -133,7 +133,7 @@ jobs:
           echo "${HOME}/.cargo/bin" >> "$GITHUB_PATH"
 
       - name: Cache Cargo registry and git dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry/index/
@@ -154,7 +154,7 @@ jobs:
             --out-dir "./out/${{ matrix.target.suite }}"
 
       - name: Upload built .deb artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: deb-${{ matrix.target.suite }}
           path: out/${{ matrix.target.suite }}/*.deb
@@ -168,7 +168,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout packaging repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install APT repository tools
         run: |
@@ -177,7 +177,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends apt-utils gnupg dpkg-dev python3
 
       - name: Download built .deb artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: deb-*
           path: incoming-raw
