@@ -1,0 +1,23 @@
+Package: asusctl
+Architecture: amd64
+Version: 6.5.0-1+resolute1
+Priority: optional
+Section: utils
+Maintainer: YKDZ <3070799584@qq.com>
+Installed-Size: 56076
+Depends: dbus, udev, libwayland-client0, libxkbcommon0, libegl1, libc6 (>= 2.43), libfontconfig1 (>= 2.12.6), libgcc-s1 (>= 4.2), libudev1 (>= 199)
+Filename: pool/resolute/asusctl_6.5.0-1+resolute1_amd64.deb
+Size: 16795542
+MD5sum: b39d2cf5d1a5572a6b91da5557e23aab
+SHA1: 2cf4715e693543fd132168ac95f39a6cf81e371d
+SHA256: 6035830b1572ba442c90892dac66cdf9acea3a53e17ee4cd19a3edd4a677a379
+SHA512: 0b96d8a634089b3ad06f93ac88a22fee8878e28b1be271ca2013168e0ceb73cb9ee43f8beff13eb916ef1436c68ab774d9f10bb99ecc0c3d86594759e486f583
+Homepage: https://github.com/OpenGamingCollective/asusctl
+Description: ASUS laptop control daemon, CLI, and ROG Control Center
+ Control ASUS ROG and TUF laptop hardware features on Linux including
+ platform power profiles, custom fan curves, keyboard RGB lighting (Aura),
+ battery charge limits, and asus-armoury firmware attributes.
+ .
+ Built automatically from upstream OpenGamingCollective/asusctl 6.5.0
+ for Ubuntu (resolute).
+

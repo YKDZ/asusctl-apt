@@ -1,0 +1,39 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+Architectures: amd64
+Codename: resolute
+Components: main
+Date: Tue, 29 Dec 2026 13:09:34 +0000
+Description: Automated Ubuntu APT repository for asusctl
+Label: asusctl-apt
+Origin: YKDZ asusctl APT
+Suite: resolute
+MD5Sum:
+ 4d6e43516ca487de135fc89548eb7f22             1110 main/binary-amd64/Packages
+ 61bb78ecb8b5da290f50ff022b1f058a              753 main/binary-amd64/Packages.gz
+SHA1:
+ 1562bb2d51c3ed8daa1fda6a42d8e24786cc1d16             1110 main/binary-amd64/Packages
+ 2dac74072e01ef2468b924a0e03e6004ec5f9be5              753 main/binary-amd64/Packages.gz
+SHA256:
+ 73699b4585e0258836e0b23583d7d5c9fbd934873977ab88c46c0056070a7c6c             1110 main/binary-amd64/Packages
+ f3359d34ae7649a40fdb114dc87d3293a13277e1da82999dac3864205254cb09              753 main/binary-amd64/Packages.gz
+SHA512:
+ f2e837e1de2d8b3533ec50358b0c49ad0f94511a2506089349f9b3e53623e357e9bc2b79fc287318cd69f1f8b89197a1f67ff5485d0acba2d28b723de5cbe28d             1110 main/binary-amd64/Packages
+ 8c584b74d9b1c19bbfc4c95f7a2a77b07ebcee68b0aa224eba58060df89554a35db5b4be7f55f034dc0208e52bcca79c489d4ae191c894f3995b5506c0aa0c55              753 main/binary-amd64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iQIzBAEBCAAdFiEEg4dXnENGSVos5P7nOtiEoOqrWEcFAmszsQ4ACgkQOtiEoOqr
+WEccHg//X7ZzRv13vbbnRuxQAuD7VxLyfHMoUXiC2JggJygGtSn1OM2UHcMvVJRM
+nwG4mKwONuyp2hDfRGqEMO/8ocIKgWqx43iQZeUFnNXWELPG6SxXf98EHngqcINY
+L/VRyJiUXczNYpkMRRPf/7vTxvTgBXG2CaMY3wQW3kiJJWQCq6aSf6lJhzeYJ5+d
+nE0YOHdN8tb/yjRESdYmCQAaPJxmBa/Vpvf2Pv8Brl3fO8Ies3c4G8Lo/1eqjOIC
+LdoJndG4jS/+g63fTINNR9A0sGuriYj9Wk33X6fZlBpKCWvJHVFK2jIHCA2Imr0a
+Q8Fo1eFdK24D55dZeNDOk3ztZ8i5nuPwmmZSX4lAG8rBF8J0403j2yBOH8HRA3DQ
+U6crrXIlDvMQucnfYCpHoSfE82i1cjHQxvJb1aorH2LsaaGKT4sYqot1DNKsjye4
+fCtPnu6sgkz65/1ZQW+AaoD5x7gTao6QRhJnD8/oFvuVJ9KeUBHkzIIokgGfsM16
+jU4L1uy52iTonLQ++C4Zcp4oA64VQyu0AqCjHbLJl61DsSagMcNlHrVsIL+18H15
+JIy4u3PIl/GbNpY2Jy5lyXNforzzqrZSFxaUW6Mewb4vPvoAfSaqhYnezz/AR3kY
+1QsHob+4VQC38g+ybIzIBOj6b79TXP22fts2ukCh2+7hTG7g+9w=
+=a9Qc
+-----END PGP SIGNATURE-----

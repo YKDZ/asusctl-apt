@@ -1,0 +1,20 @@
+Architectures: amd64
+Codename: resolute
+Components: main
+Date: Tue, 29 Dec 2026 13:09:34 +0000
+Description: Automated Ubuntu APT repository for asusctl
+Label: asusctl-apt
+Origin: YKDZ asusctl APT
+Suite: resolute
+MD5Sum:
+ 4d6e43516ca487de135fc89548eb7f22             1110 main/binary-amd64/Packages
+ 61bb78ecb8b5da290f50ff022b1f058a              753 main/binary-amd64/Packages.gz
+SHA1:
+ 1562bb2d51c3ed8daa1fda6a42d8e24786cc1d16             1110 main/binary-amd64/Packages
+ 2dac74072e01ef2468b924a0e03e6004ec5f9be5              753 main/binary-amd64/Packages.gz
+SHA256:
+ 73699b4585e0258836e0b23583d7d5c9fbd934873977ab88c46c0056070a7c6c             1110 main/binary-amd64/Packages
+ f3359d34ae7649a40fdb114dc87d3293a13277e1da82999dac3864205254cb09              753 main/binary-amd64/Packages.gz
+SHA512:
+ f2e837e1de2d8b3533ec50358b0c49ad0f94511a2506089349f9b3e53623e357e9bc2b79fc287318cd69f1f8b89197a1f67ff5485d0acba2d28b723de5cbe28d             1110 main/binary-amd64/Packages
+ 8c584b74d9b1c19bbfc4c95f7a2a77b07ebcee68b0aa224eba58060df89554a35db5b4be7f55f034dc0208e52bcca79c489d4ae191c894f3995b5506c0aa0c55              753 main/binary-amd64/Packages.gz
